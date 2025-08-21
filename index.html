@@ -1,0 +1,45 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Cuaca</title>
+</head>
+<body>
+    <h2>Cek Cuaca</h2>
+    <input type="text" name="kota" placeholder="Masukan nama kota anda">
+    <button id="cek">Cari</button>
+    <p id="hasil"></p>
+
+    <script>
+    document.getElementById("cek").addEventListener("click", async () => {
+        const kota = document.querySelector('input[name="kota"]').value.trim();
+        const hasil = document.getElementById("hasil");
+
+        if (!kota) {
+            hasil.textContent = "Masukan nama kota anda";
+            return;
+        }
+        hasil.textContent = "Mencari cuacanya...";
+
+        try {
+            // Cari koordinat kota
+            const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(kota)}`);
+            const geoData = await geoRes.json();
+            if (!geoData.results || geoData.results.length === 0) throw new Error("Kota tidak ditemukan");
+
+            const { latitude, longitude, name } = geoData.results[0];
+
+            // Ambil data cuaca
+            const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=temperature_2m`);
+            const weatherData = await weatherRes.json();
+            if (!weatherData.hourly || !weatherData.hourly.temperature_2m) throw new Error("Cuaca tidak ditemukan");
+
+            hasil.textContent = `Cuaca di ${name}: ${weatherData.hourly.temperature_2m[0]}°C`;
+        } catch (error) {
+            hasil.textContent = error.message;
+        }
+    });
+</script>
+
+</body>
+</html>
